@@ -1,106 +1,115 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. موازن أداء المؤشر المخصص (Custom Cursor)
-    const cursor = document.getElementById('cursor');
-    const dot = document.getElementById('cursor-dot');
+        // تهيئة خلفية Vanta
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof VANTA !== 'undefined') {
+                VANTA.NET({
+                    el: "#vanta-bg",
+                    mouseControls: true,
+                    touchControls: true,
+                    gyroControls: false,
+                    minHeight: 200.00,
+                    minWidth: 200.00,
+                    scale: 1.00,
+                    scaleMobile: 1.00,
+                    color: 0xd93535,
+                    backgroundColor: 0x0d0617
+                });
+            }
+        }); 
 
-    if (cursor && dot) {
-        document.addEventListener('mousemove', (e) => {
-            const { clientX: x, clientY: y } = e;
-            
-            // استخدام requestAnimationFrame أو translate3d للأداء العالي
-            requestAnimationFrame(() => {
-                cursor.style.left = `${x}px`;
-                cursor.style.top = `${y}px`;
-                dot.style.left = `${x}px`;
-                dot.style.top = `${y}px`;
+        // تمرير ناعم (Smooth Scrolling)
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                
+                // التنقل بين الروابط
+                document.querySelectorAll('.nav-links a').forEach(link => link.classList.remove('active'));
+                this.classList.add('active');
+
+                const href = this.getAttribute('href');
+                if (href) {
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
             });
         });
-    }
 
-    // 2. القائمة المتنقلة ومنع التمرير (Hamburger Menu & Scroll Lock)
-    const hamburger = document.querySelector('.hamburger');
-    const mobileMenu = document.querySelector('.mobile-menu');
-    const body = document.body;
-
-    if (hamburger && mobileMenu) {
-        hamburger.addEventListener('click', () => {
-            const isOpen = hamburger.classList.toggle('open');
-            mobileMenu.classList.toggle('open');
+        // إرسال النموذج عبر واتساب
+        function handleSubmit(e) {
+            e.preventDefault();
             
-            // منع التمرير في الخلفية عند فتح القائمة
-            body.style.overflow = isOpen ? 'hidden' : '';
-        });
+            const form = e.target;
+            const nameInput = form.querySelector('input[type="text"]');
+            const emailInput = form.querySelector('input[type="email"]');
+            const messageInput = form.querySelector('textarea');
 
-        // إغلاق القائمة عند الضغط على أي رابط
-        mobileMenu.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-                hamburger.classList.remove('open');
-                mobileMenu.classList.remove('open');
-                body.style.overflow = '';
+            if (!nameInput || !emailInput || !messageInput) return;
+
+            const phoneNumber = "201225127569"; 
+            const fullMessage = `Name: ${nameInput.value}\nEmail: ${emailInput.value}\nMessage: ${messageInput.value}`;
+            const encodedMessage = encodeURIComponent(fullMessage);
+            const url = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+
+            window.open(url, '_blank'); // أفضل استخدام open لفتح واتساب في تبويب جديد
+            form.reset();
+        }
+        window.handleSubmit = handleSubmit;
+
+        // مراقب الحركات عند التمرير (Intersection Observer)
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const target = entry.target;
+                    target.style.opacity = '1';
+                    target.style.transform = 'translateY(0)';
+                }
             });
+        }, observerOptions);
+
+        // تفعيل الحركات للـ Skills
+        document.querySelectorAll('.skill-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            observer.observe(card);
         });
-    }
 
-    // 3. تأثيرات الظهور باستخدام IntersectionObserver (Scroll Reveal)
-    const revealOptions = {
-        threshold: 0.15,
-        rootMargin: "0px 0px -50px 0px"
-    };
+        // جلب المشاريع ديناميكياً
+        fetch("./projects.json")
+  .then(res => res.json())
+  .then((projects) => {
+    const container = document.getElementById("projects-container");
+    if (!container) return;
+    
+    let projectsHTML = ""; 
+    projects.forEach(project => {
+      const techBadges = project.tech.map(t => `<span class="tech-tag">${t}</span>`).join("");
+      const demoLink = project.demo ? `<a href="${project.demo}" target="_blank" class="btn-live"><i class="fas fa-external-link-alt"></i> Live</a>` : "";
 
-    const revealObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('in');
-                // بمجرد ظهور العنصر، نتوقف عن مراقبته لتحسين الأداء
-                revealObserver.unobserve(entry.target);
-            }
-        });
-    }, revealOptions);
-
-    document.querySelectorAll('.rv, .rv-l, .rv-r').forEach(el => {
-        revealObserver.observe(el);
+      projectsHTML += `
+        <div class="project-card">
+          <img src="${project.image}" alt="${project.title}">
+          <div class="project-info">
+            <h3>${project.title}</h3>
+            <p>${project.description}</p>
+            <div class="tech-stack">${techBadges}</div>
+            <div class="project-links">
+              ${demoLink}
+              <a href="${project.github}" target="_blank" class="btn-github"><i class="fab fa-github"></i> GitHub</a>
+            </div>
+          </div>
+        </div>
+      `;
     });
-
-    // 4. ضبط أبعاد الـ Hero Canvas عند تغيير حجم الشاشة
-    const canvas = document.getElementById('hero-canvas');
-    if (canvas) {
-        const resizeCanvas = () => {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            // هنا يمكنك إعادة تشغيل أي رسوميات داخل الـ canvas إذا وجدت
-        };
-
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-    }
-
-    // 5. معالجة حقول الـ Select للتأكد من بقاء الـ Label في الأعلى
-    const selects = document.querySelectorAll('.fg select');
-    selects.forEach(select => {
-        const checkValue = () => {
-            if (select.value !== "") {
-                select.classList.add('has-value');
-            } else {
-                select.classList.remove('has-value');
-            }
-        };
-
-        select.addEventListener('change', checkValue);
-        // التحقق عند التحميل الأولي (في حال كان هناك قيمة افتراضية)
-        checkValue();
+    container.innerHTML = projectsHTML;
+    // تفعيل الحركات للمشاريع الجديدة
+    document.querySelectorAll('.project-card').forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        observer.observe(card);
     });
-
-    // إضافة تأثير "المغناطيس" البسيط للأزرار (اختياري لتحسين التجربة)
-    const buttons = document.querySelectorAll('.btn-nav, .btn-primary, .btn-ghost');
-    buttons.forEach(btn => {
-        btn.addEventListener('mousemove', (e) => {
-            const rect = btn.getBoundingClientRect();
-            const x = (e.clientX - rect.left - rect.width / 2) * 0.2;
-            const y = (e.clientY - rect.top - rect.height / 2) * 0.2;
-            btn.style.transform = `translate(${x}px, ${y}px) scale(1.04)`;
-        });
-        btn.addEventListener('mouseleave', () => {
-            btn.style.transform = '';
-        });
-    });
-});
+  });
